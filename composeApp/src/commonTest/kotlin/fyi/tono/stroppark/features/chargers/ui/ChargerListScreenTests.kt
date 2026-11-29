@@ -23,6 +23,7 @@ import fyi.tono.stroppark.features.chargers.ui.screens.ChargerListScreen
 import fyi.tono.stroppark.features.core.ui.BaseUiTests
 import fyi.tono.stroppark.features.core.ui.setContentWithSnackbar
 import fyi.tono.stroppark.features.parking.domain.ParkingLocation
+import kotlinx.coroutines.Dispatchers
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +46,8 @@ class ChargerListScreenTests: BaseUiTests() {
     viewModel = ChargerViewModel(
       fakeRepository,
       fakeLocationService,
-      fakePermissionService
+      fakePermissionService,
+      defaultDispatcher = Dispatchers.Unconfined,
     )
   }
 
@@ -375,10 +377,11 @@ class ChargerListScreenTests: BaseUiTests() {
       ChargerListScreen(viewModel = viewModel)
     }
 
-    viewModel.fetchData().join()
+    val sync = viewModel.fetchData()
     awaitIdle()
 
     onNodeWithTag(ChargerTestTags.SYNC_PROGRESS_CARD).assertIsDisplayed()
+    sync.cancel()
   }
 
   @Test

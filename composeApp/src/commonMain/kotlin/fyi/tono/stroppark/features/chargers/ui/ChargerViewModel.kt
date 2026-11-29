@@ -9,6 +9,8 @@ import fyi.tono.stroppark.core.location.LocationService
 import fyi.tono.stroppark.core.location.LocationUtils
 import fyi.tono.stroppark.core.utils.PermissionDialog
 import fyi.tono.stroppark.features.chargers.domain.ChargerRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -21,7 +23,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -34,6 +38,7 @@ class ChargerViewModel(
   private val repository: ChargerRepository,
   private val locationService: LocationService,
   private val locationPermission: LocationPermissionService,
+  private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
   private val logger: Logger = Logger.withTag("ChargerViewModel")
 ): ViewModel() {
   private val _uiState = MutableStateFlow(ChargerUiState(isLoading = true))
@@ -101,7 +106,7 @@ class ChargerViewModel(
         }.sortedBy { it.distanceKm ?: Double.MAX_VALUE }
       } ?: chargers
 
-    }.onEach { chargers ->
+    }.flowOn(defaultDispatcher).onEach { chargers ->
       _uiState.update { it.copy(chargers = chargers, isLoading = false) }
     }.launchIn(viewModelScope)
 
@@ -173,6 +178,10 @@ class ChargerViewModel(
     }
     .catch { e ->
         _uiState.update { it.copy(isLoading = false, errorMessage = "Could not update: ${e.message}") }
+    }
+    .onCompletion { cause ->
+      // A skipped sync (another one holds the lock) completes without a done emission
+      if (cause == null) _uiState.update { it.copy(isLoading = false, syncProgress = null) }
     }
     .collect()
   }

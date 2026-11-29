@@ -32,7 +32,8 @@ class ChargerViewModelTests : BaseViewModelTests() {
   private val viewModel: ChargerViewModel = ChargerViewModel(
     fakeRepository,
     fakeLocationService,
-    fakeLocationPermissionService
+    fakeLocationPermissionService,
+    defaultDispatcher = testDispatcher,
   )
 
   @Test
@@ -43,7 +44,8 @@ class ChargerViewModelTests : BaseViewModelTests() {
     val viewModel = ChargerViewModel(
       fakeRepository,
       fakeLocationService,
-      fakeLocationPermissionService
+      fakeLocationPermissionService,
+      defaultDispatcher = testDispatcher,
     )
 
     val state = viewModel.uiState.value
@@ -59,7 +61,8 @@ class ChargerViewModelTests : BaseViewModelTests() {
     val viewModel = ChargerViewModel(
       fakeRepository,
       fakeLocationService,
-      fakeLocationPermissionService
+      fakeLocationPermissionService,
+      defaultDispatcher = testDispatcher,
     )
     viewModel.fetchData()
 
@@ -68,6 +71,21 @@ class ChargerViewModelTests : BaseViewModelTests() {
     val currentState = viewModel.uiState.value
     assertEquals(false, currentState.isLoading)
     assertEquals(null, currentState.errorMessage)
+  }
+
+  @Test
+  fun `fetchData turns off loading spinner when sync is skipped`() = runTest(testDispatcher) {
+    val viewModel = ChargerViewModel(
+      fakeRepository,
+      fakeLocationService,
+      fakeLocationPermissionService,
+      defaultDispatcher = testDispatcher,
+    )
+    fakeRepository.shouldSkipSync = true
+
+    viewModel.fetchData().join()
+
+    assertEquals(false, viewModel.uiState.value.isLoading, "spinner stuck after skipped sync")
   }
 
   @Test
@@ -89,7 +107,8 @@ class ChargerViewModelTests : BaseViewModelTests() {
     val viewModel = ChargerViewModel(
       fakeRepository,
       fakeLocationService,
-      fakeLocationPermissionService
+      fakeLocationPermissionService,
+      defaultDispatcher = testDispatcher,
     )
 
     val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
