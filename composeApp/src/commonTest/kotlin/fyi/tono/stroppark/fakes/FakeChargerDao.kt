@@ -7,46 +7,40 @@ import fyi.tono.stroppark.features.chargers.database.StationWithConnectors
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import kotlin.time.Instant
 
+/**
+ * Mirrors Room semantics for the primitive queries only; the @Transaction default
+ * methods (insert, clearAndInsert) are inherited from [ChargerDao] so they are tested for real.
+ */
 class FakeChargerDao: ChargerDao {
   private var storedConnectors: List<ConnectorEntity> = emptyList()
   private var storedStations: List<StationEntity> = emptyList()
+  private var nextConnectorId = 1L
 
   private val flowConnectors = MutableStateFlow<List<ConnectorEntity>>(emptyList())
   private val flowStations = MutableStateFlow<List<StationEntity>>(emptyList())
 
   private var lastSynced: String? = null
 
+  // OnConflictStrategy.REPLACE: new rows win on primary key conflict
   override suspend fun insertStations(stations: List<StationEntity>) {
-    storedStations = (storedStations + stations).distinctBy { it.id }
+    val newIds = stations.map { it.id }.toSet()
+    storedStations = storedStations.filterNot { it.id in newIds } + stations
     flowStations.value = storedStations
   }
 
-  override suspend fun clearAndInsert(
-    stations: List<StationEntity>,
-    connectors: List<ConnectorEntity>
-  ) {
-    // clear
-    storedStations = emptyList()
-    storedConnectors = emptyList()
-    flowStations.value = emptyList()
-    flowConnectors.value = emptyList()
-    // insert connectors first so they're ready when flowStations emits
-    storedConnectors = connectors
-    flowConnectors.value = connectors
-    storedStations = stations
-    flowStations.value = stations
-  }
-
+  // autoGenerate = true: id 0 means a fresh row, so nothing ever conflicts
   override suspend fun insertConnectors(connectors: List<ConnectorEntity>) {
-    storedConnectors = (storedConnectors + connectors).distinctBy { it.stationId to it.typeName }
+    storedConnectors = storedConnectors + connectors.map {
+      if (it.id == 0L) it.copy(id = nextConnectorId++) else it
+    }
     flowConnectors.value = storedConnectors
   }
 
-  override suspend fun insert(stations: List<StationEntity>, connectors: List<ConnectorEntity>) {
-    insertStations(stations)
-    insertConnectors(connectors)
+  override suspend fun deleteConnectorsForStations(stationIds: List<Long>) {
+    val ids = stationIds.toSet()
+    storedConnectors = storedConnectors.filterNot { it.stationId in ids }
+    flowConnectors.value = storedConnectors
   }
 
   override fun getStations(): Flow<List<StationEntity>> {

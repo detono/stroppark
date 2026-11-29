@@ -7,6 +7,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+/** Stays under SQLite's bound-parameter limit on older builds (999). */
+private const val SQLITE_MAX_VARIABLES = 900
+
 @Dao
 interface ChargerDao {
   @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -27,6 +30,9 @@ interface ChargerDao {
   @Query("DELETE FROM connectors")
   suspend fun clearConnectors()
 
+  @Query("DELETE FROM connectors WHERE stationId IN (:stationIds)")
+  suspend fun deleteConnectorsForStations(stationIds: List<Long>)
+
   @Transaction
   suspend fun clearAndInsert(stations: List<StationEntity>, connectors: List<ConnectorEntity>) {
     clearConnectors()
@@ -34,8 +40,15 @@ interface ChargerDao {
     insert(stations, connectors)
   }
 
+  /**
+   * Upserts stations and replaces their connectors. Connector ids are auto-generated,
+   * so REPLACE never conflicts: the old rows must be deleted or they accumulate per sync.
+   */
   @Transaction
   suspend fun insert(stations: List<StationEntity>, connectors: List<ConnectorEntity>) {
+    stations.map { it.id }
+      .chunked(SQLITE_MAX_VARIABLES)
+      .forEach { deleteConnectorsForStations(it) }
     insertStations(stations)
     insertConnectors(connectors)
   }

@@ -31,7 +31,7 @@ import kotlinx.coroutines.yield
 import kotlin.time.Clock
 
 class ChargerRepositoryImpl(
-  private val logger: Logger = Logger.withTag("ParkingRepositoryImpl"),
+  private val logger: Logger = Logger.withTag("ChargerRepositoryImpl"),
   private val httpClient: HttpClient,
   private val dao: ChargerDao,
   private val crashReporter: CrashReporter,
@@ -111,8 +111,7 @@ class ChargerRepositoryImpl(
 
       if (total == 0) {
         emit(SyncProgress(loaded = 0, total = total, done = true))
-        refreshMutex.unlock()
-        return@flow
+        return@flow // finally releases the lock
       }
 
       val allEntities = mutableListOf<StationEntity>()
@@ -169,14 +168,15 @@ class ChargerRepositoryImpl(
       }
 
       logger.i("refreshStations() - end")
-      emit(SyncProgress(loaded = total, total = total, done = true))
       dao.setLastSyncedAt(now)
+      emit(SyncProgress(loaded = total, total = total, done = true))
     } finally {
       refreshMutex.unlock()
     }
   }.catch { e ->
     logger.e("Failed to fetch chargers", e)
     crashReporter.recordException(e)
+    throw e // let callers surface the failure instead of hanging on a spinner
   }.flowOn(Dispatchers.IO)
 
   override fun getStationFlow() = dao.getStationsWithConnectors()

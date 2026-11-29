@@ -7,10 +7,12 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -216,6 +218,48 @@ class ChargerRepositoryImplTests: BaseRepositoryImplTests() {
     repo.refreshStations().collect()
 
     assertEquals(2, fakeChargerDao.getInsertedStations().size, "still expecting 2 stations")
+  }
+
+  @Test
+  fun `delta refresh replaces connectors instead of duplicating them`() = runTest {
+    val client = createClientWithResponse(
+      content = OCM_JSON,
+      statusCode = HttpStatusCode.OK
+    )
+    val repo = ChargerRepositoryImpl(httpClient = client, dao = fakeChargerDao, crashReporter = fakeReporter)
+
+    repo.refreshStations().collect() // full sync
+    repo.refreshStations().collect() // delta sync, same stations modified again
+
+    assertEquals(3, fakeChargerDao.getInsertedConnectors().size, "connectors were duplicated")
+    val stations = fakeChargerDao.getStationsWithConnectors().first()
+    assertEquals(2, stations.first { it.station.id == 9082L }.connectors.size)
+  }
+
+  @Test
+  fun `refreshStations with no changes completes without reporting an exception`() = runTest {
+    val client = createClientWithResponse(
+      content = """{ "total": 0, "limit": 2000, "offset": 0, "data": [] }""",
+      statusCode = HttpStatusCode.OK
+    )
+    val repo = ChargerRepositoryImpl(httpClient = client, dao = fakeChargerDao, crashReporter = fakeReporter)
+
+    val progress = repo.refreshStations().toList()
+
+    assertTrue(progress.last().done, "expected a done emission")
+    assertTrue(fakeReporter.recordedExceptions.isEmpty(), "unexpected: ${fakeReporter.recordedExceptions}")
+  }
+
+  @Test
+  fun `refreshStations propagates network failures after reporting them`() = runTest {
+    val client = createClientWithResponse(
+      content = "",
+      statusCode = HttpStatusCode.InternalServerError
+    )
+    val repo = ChargerRepositoryImpl(httpClient = client, dao = fakeChargerDao, crashReporter = fakeReporter)
+
+    assertFails { repo.refreshStations().collect() }
+    assertEquals(1, fakeReporter.recordedExceptions.size)
   }
 
   @Test
