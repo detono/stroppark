@@ -28,9 +28,15 @@ import fyi.tono.stroppark.features.chargers.ui.ChargerUiModel
 import fyi.tono.stroppark.features.chargers.ui.toUiModel
 import fyi.tono.stroppark.features.parking.domain.ParkingLocation
 import fyi.tono.stroppark.features.parking.domain.ParkingRepository
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.isActive
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
@@ -50,6 +56,7 @@ class StropParkScreen(
     private const val TAB_PARKING = "parking"
     private const val TAB_CHARGERS = "chargers"
     private const val ALMOST_FULL_THRESHOLD = 0.8f
+    private val PARKING_REFRESH_INTERVAL = 5.minutes
   }
 
   private var activeTab = TAB_PARKING
@@ -60,6 +67,22 @@ class StropParkScreen(
   private var locationPermissionState: LocationPermissionState = LocationPermissionState.NotDetermined
 
   init {
+    // The phone UI is usually backgrounded while driving, so its ViewModels don't poll.
+    // Refresh from here while the car screen is visible.
+    lifecycleScope.launch {
+      repeatOnLifecycle(Lifecycle.State.STARTED) {
+        launch {
+          chargerRepo.refreshStations()
+            .catch { /* already logged + reported by the repository; keep cached data */ }
+            .collect()
+        }
+        while (isActive) {
+          parkingRepo.refreshParkingOccupancy()
+          delay(PARKING_REFRESH_INTERVAL)
+        }
+      }
+    }
+
     lifecycleScope.launch {
       @OptIn(ExperimentalCoroutinesApi::class)
       val safeLocationFlow = locationPermission.state.flatMapLatest { state ->
