@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.5.4](https://github.com/detono/stroppark/compare/v1.5.3...v1.5.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* android auto refreshes parking and chargers while visible ([1869b1d](https://github.com/detono/stroppark/commit/1869b1dfa025755043a54e893175105621845097))
+* charger spinner no longer hangs when a sync is skipped ([35d6208](https://github.com/detono/stroppark/commit/35d62087a204fcb989260fdd8e254bcd8733cec2))
+* delta charger sync no longer duplicates connectors ([8b593be](https://github.com/detono/stroppark/commit/8b593be450317533b8c213eda8dc9f73ca2ea841))
+* now the uiState gets updated if permission gets granted ([3448316](https://github.com/detono/stroppark/commit/3448316134a88f5cd719f2050b6b8b79415d196b))
+* propagate charger sync failures instead of silently completing ([8b593be](https://github.com/detono/stroppark/commit/8b593be450317533b8c213eda8dc9f73ca2ea841))
+* release charger sync lock only once when there are no changes ([8b593be](https://github.com/detono/stroppark/commit/8b593be450317533b8c213eda8dc9f73ca2ea841))
+
+
+### Performance Improvements
+
+* map and sort chargers off the main thread ([35d6208](https://github.com/detono/stroppark/commit/35d62087a204fcb989260fdd8e254bcd8733cec2))
+
 ## [1.5.3](https://github.com/detono/stroppark/compare/v1.5.2...v1.5.3) (2026-04-03)
 
 
