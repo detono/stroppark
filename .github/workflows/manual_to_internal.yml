@@ -55,6 +55,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           OCM_API_KEY: ${{ secrets.OCM_API_KEY }}
+          MAP_API_KEY: ${{ secrets.MAP_API_KEY }}
           # Now we use the environment variable we created in the bash script
           VERSION_NAME: ${{ env.RESOLVED_VERSION }} 
           VERSION_CODE: ${{ github.event.inputs.version_code }}
