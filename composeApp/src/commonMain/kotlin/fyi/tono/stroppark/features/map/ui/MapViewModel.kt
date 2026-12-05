@@ -1,5 +1,6 @@
 package fyi.tono.stroppark.features.map.ui
 
+import fyi.tono.stroppark.core.FeatureFlags
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -71,7 +72,7 @@ class MapViewModel(
       val allPossibleMarkers = mutableListOf<MapMarker>()
 
       bounds?.let {
-        if (filters.contains(MapFilter.CHARGERS)) {
+        if (FeatureFlags.CHARGERS && filters.contains(MapFilter.CHARGERS)) {
           allPossibleMarkers.addAll(
             chargers.filter {
               it.station.latitude in bounds.southwest.latitude..bounds.northeast.latitude &&

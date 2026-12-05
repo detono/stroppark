@@ -19,6 +19,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import fyi.tono.stroppark.R
+import fyi.tono.stroppark.core.FeatureFlags
 import fyi.tono.stroppark.core.location.LocationPermissionService
 import fyi.tono.stroppark.core.location.LocationPermissionState
 import fyi.tono.stroppark.core.location.LocationService
@@ -71,10 +72,12 @@ class StropParkScreen(
     // Refresh from here while the car screen is visible.
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.STARTED) {
-        launch {
-          chargerRepo.refreshStations()
-            .catch { /* already logged + reported by the repository; keep cached data */ }
-            .collect()
+        if (FeatureFlags.CHARGERS) {
+          launch {
+            chargerRepo.refreshStations()
+              .catch { /* already logged + reported by the repository; keep cached data */ }
+              .collect()
+          }
         }
         while (isActive) {
           parkingRepo.refreshParkingOccupancy()
@@ -138,6 +141,9 @@ class StropParkScreen(
   }
 
   override fun onGetTemplate(): Template {
+    // TabTemplate needs at least two tabs, so with chargers hidden show the list on its own
+    if (!FeatureFlags.CHARGERS) return buildParkingList(standalone = true)
+
     val parkingTab = Tab.Builder()
       .setTitle(carContext.getString(R.string.parking_title))
       .setIcon(carIcon(R.drawable.ic_local_parking))
@@ -171,8 +177,14 @@ class StropParkScreen(
       .build()
   }
 
-  private fun buildParkingList(): ListTemplate {
-    if (isLoadingParking) return ListTemplate.Builder().setLoading(true).build()
+  private fun buildParkingList(standalone: Boolean = false): ListTemplate {
+    // Content inside a tab must not carry its own header action; a standalone screen needs one
+    val header = Header.Builder()
+      .setTitle(carContext.getString(R.string.parking_nearby))
+      .apply { if (standalone) setStartHeaderAction(Action.APP_ICON) }
+      .build()
+
+    if (isLoadingParking) return ListTemplate.Builder().setHeader(header).setLoading(true).build()
 
     val itemList = ItemList.Builder().apply {
       parking.take(6).forEach { p ->
@@ -197,7 +209,12 @@ class StropParkScreen(
                 p.availableCapacity,
                 p.totalCapacity
               ))
-            .addText(distanceText)
+            .addText(
+              listOfNotNull(
+                distanceText.takeIf { it.isNotBlank() },
+                p.evChargers.takeIf { it > 0 }?.let { carContext.getString(R.string.ev_chargers, it) },
+              ).joinToString(" • ")
+            )
             .setImage(occupancyIcon, Row.IMAGE_TYPE_ICON)
             .setOnClickListener {
               if (p.hasCoordinates) {
@@ -213,7 +230,7 @@ class StropParkScreen(
     }.build()
 
     return ListTemplate.Builder()
-      .setHeader(Header.Builder().setTitle(carContext.getString(R.string.parking_nearby)).build())
+      .setHeader(header)
       .setSingleList(itemList)
       .build()
   }

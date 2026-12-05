@@ -1,5 +1,6 @@
 package fyi.tono.stroppark.core.ui.navigation
 
+import fyi.tono.stroppark.core.FeatureFlags
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -22,9 +23,9 @@ fun StropParkBottomBar(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    val items = listOf(
+    val items = listOfNotNull(
       NavItem.Parking,
-      NavItem.Chargers,
+      NavItem.Chargers.takeIf { FeatureFlags.CHARGERS },
       NavItem.Map
     )
 

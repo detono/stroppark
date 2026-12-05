@@ -37,4 +37,27 @@ abstract class BaseRepositoryImplTests {
       }
     }
   }
+
+  /** Responds per request; [requestedUrls] records every URL that was called. */
+  protected fun createRoutingClient(
+    requestedUrls: MutableList<String> = mutableListOf(),
+    route: (url: String) -> Pair<String, HttpStatusCode>,
+  ): HttpClient {
+    val mockEngine = MockEngine { request ->
+      val url = request.url.toString()
+      requestedUrls += url
+      val (content, status) = route(url)
+      respond(
+        content = ByteReadChannel(content),
+        status = status,
+        headers = headersOf(HttpHeaders.ContentType, "application/json")
+      )
+    }
+
+    return HttpClient(mockEngine) {
+      install(ContentNegotiation) {
+        json(json)
+      }
+    }
+  }
 }

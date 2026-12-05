@@ -18,7 +18,7 @@ import fyi.tono.stroppark.features.parking.database.ParkingEntity
     ConnectorEntity::class,
     SyncMetadataEntity::class
   ],
-  version = 3
+  version = 4
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class StropParkDatabase: RoomDatabase() {

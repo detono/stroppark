@@ -244,6 +244,61 @@ class ParkingRepositoryImplTests: BaseRepositoryImplTests() {
     assertNull(result.lon)
   }
 
+  // Two in-service chargers in Savaan, one out of service; none in Tolhuis
+  private val GARAGE_CHARGERS_JSON = """
+    {
+      "total_count": 3,
+      "results": [
+        { "kw": 22, "status": "In dienst", "geo_point_2d": { "lon": 3.723773785219708, "lat": 51.04886883556457 } },
+        { "kw": 11, "status": "In dienst", "geo_point_2d": { "lon": 3.723690927312864, "lat": 51.048857678708394 } },
+        { "kw": 22, "status": "Buiten dienst", "geo_point_2d": { "lon": 3.723847227884074, "lat": 51.048878750571596 } }
+      ]
+    }
+  """.trimIndent()
+
+  private fun isChargerRequest(url: String) = "laadpalen-gent" in url
+
+  @Test
+  fun `refresh adds in-service garage charger counts to matching parking`() = runTest {
+    val urls = mutableListOf<String>()
+    val client = createRoutingClient(urls) { url ->
+      if (isChargerRequest(url)) GARAGE_CHARGERS_JSON to HttpStatusCode.OK
+      else GHENT_PARKING_JSON to HttpStatusCode.OK
+    }
+    val repo = ParkingRepositoryImpl(client, json, dao = fakeParkingDao)
+
+    assertTrue(repo.refreshParkingOccupancy().isSuccess)
+
+    val savaan = fakeParkingDao.getInsertedLocations().first { it.name == "Savaanstraat" }
+    val tolhuis = fakeParkingDao.getInsertedLocations().first { it.name == "Tolhuis" }
+    assertEquals(2, savaan.evChargers)
+    assertEquals(22, savaan.evMaxPowerKw)
+    assertEquals(0, tolhuis.evChargers)
+    assertTrue(urls.any { isChargerRequest(it) && "Parkeergebouw" in it }, "should only fetch in-garage chargers: $urls")
+  }
+
+  @Test
+  fun `charger failure keeps previous counts and still refreshes occupancy`() = runTest {
+    var chargersUp = true
+    val client = createRoutingClient { url ->
+      when {
+        isChargerRequest(url) && chargersUp -> GARAGE_CHARGERS_JSON to HttpStatusCode.OK
+        isChargerRequest(url) -> "{}" to HttpStatusCode.InternalServerError
+        else -> GHENT_PARKING_JSON to HttpStatusCode.OK
+      }
+    }
+    val repo = ParkingRepositoryImpl(client, json, dao = fakeParkingDao)
+    repo.refreshParkingOccupancy()
+
+    chargersUp = false
+    val result = repo.refreshParkingOccupancy()
+
+    assertTrue(result.isSuccess, "occupancy refresh must not depend on charger data")
+    val savaan = fakeParkingDao.getInsertedLocations().first { it.name == "Savaanstraat" }
+    assertEquals(2, savaan.evChargers)
+    assertEquals(22, savaan.evMaxPowerKw)
+  }
+
   @Test
   fun `getParkingFlow emits domain models from dao`() = runTest {
     val testClient = createClientWithResponse(GHENT_PARKING_JSON, HttpStatusCode.OK)

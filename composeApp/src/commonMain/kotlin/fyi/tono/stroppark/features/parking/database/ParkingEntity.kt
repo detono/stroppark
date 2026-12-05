@@ -1,5 +1,6 @@
 package fyi.tono.stroppark.features.parking.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import kotlin.time.Clock
@@ -18,5 +19,8 @@ data class ParkingEntity(
   val open: Boolean?,
   val free: Boolean?,
   val lez: Boolean?,
+  @ColumnInfo(defaultValue = "0")
+  val evChargers: Int = 0,
+  val evMaxPowerKw: Int? = null,
   val lastUpdated: Long = Clock.System.now().toEpochMilliseconds()
 )

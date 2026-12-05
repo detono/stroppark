@@ -45,6 +45,7 @@ fun ParkingList(
             ParkingFilter.FREE      -> parking.free
             ParkingFilter.LEZ       -> parking.lez
             ParkingFilter.AVOID_LEZ -> !parking.lez
+            ParkingFilter.EV_CHARGING -> parking.evChargers > 0
           }
         }
       }

@@ -2,6 +2,7 @@
 
 package fyi.tono.stroppark.features.map.ui.components
 
+import fyi.tono.stroppark.core.FeatureFlags
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
@@ -157,14 +158,20 @@ fun MapScreenContent(
     Column(
       modifier = Modifier.fillMaxSize(),
       content = {
-        MapFilterChipRow(
-          modifier = Modifier.padding(18.dp),
-          availableFilters = MapFilter.entries.toSet(),
-          activeFilters = uiState.activeFilters,
-          onFilterToggle = { filter ->
-            onAction(MapAction.ToggleFilter(filter))
-          }
-        )
+        val mapFilters = MapFilter.entries
+          .filter { FeatureFlags.CHARGERS || it != MapFilter.CHARGERS }
+          .toSet()
+        // A single "Parking" toggle would only hide everything, so skip the row
+        if (mapFilters.size > 1) {
+          MapFilterChipRow(
+            modifier = Modifier.padding(18.dp),
+            availableFilters = mapFilters,
+            activeFilters = uiState.activeFilters,
+            onFilterToggle = { filter ->
+              onAction(MapAction.ToggleFilter(filter))
+            }
+          )
+        }
 
         var mapProperties by remember {
           mutableStateOf(MapProperties(isMyLocationEnabled = true))

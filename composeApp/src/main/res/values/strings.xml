@@ -6,4 +6,5 @@
     <string name="parking_nearby">Nearby Parking</string>
     <string name="calculating_distance">Calculating distance…</string>
     <string name="spots_available">%1$d / %2$d available</string>
+    <string name="ev_chargers">%1$d EV chargers</string>
 </resources>

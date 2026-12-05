@@ -163,6 +163,43 @@ class ParkingListScreenTest: BaseUiTests() {
   }
 
   @Test
+  fun `card shows EV chip only for garages with chargers`() = runComposeUiTest {
+    val spots = listOf(testSpots[0].copy(evChargers = 12, evMaxPowerKw = 22), testSpots[1])
+
+    setContentWithSnackbar {
+      ParkingListScreenContent(uiState = ParkingUiState(isLoading = false, parkingSpots = spots), onAction = {})
+    }
+
+    onNodeWithTag("1.${ParkingFilter.EV_CHARGING.name}", true).assertIsDisplayed()
+    onNodeWithTag("2.${ParkingFilter.EV_CHARGING.name}", true).assertDoesNotExist()
+  }
+
+  @Test
+  fun `EV charging filter only shows garages with chargers`() = runComposeUiTest {
+    val spots = listOf(testSpots[0].copy(evChargers = 12, evMaxPowerKw = 22), testSpots[1])
+
+    setContentWithSnackbar {
+      ParkingListScreenContent(
+        uiState = ParkingUiState(isLoading = false, parkingSpots = spots, activeFilters = setOf(ParkingFilter.EV_CHARGING)),
+        onAction = {}
+      )
+    }
+
+    onNodeWithTag(ParkingFilter.EV_CHARGING.name).assertExists()
+    onNodeWithText("Vrijdagmarkt").assertIsDisplayed()
+    onNodeWithText("Sint-Pietersplein").assertDoesNotExist()
+  }
+
+  @Test
+  fun `EV charging filter is hidden when no garage has chargers`() = runComposeUiTest {
+    setContentWithSnackbar {
+      ParkingListScreenContent(uiState = ParkingUiState(isLoading = false, parkingSpots = testSpots), onAction = {})
+    }
+
+    onNodeWithTag(ParkingFilter.EV_CHARGING.name).assertDoesNotExist()
+  }
+
+  @Test
   fun `chip row doesnt show free if there are none free`() = runComposeUiTest {
     val uiState = ParkingUiState(
       isLoading = false,

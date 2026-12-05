@@ -11,6 +11,8 @@
     <string name="parking_filter_free">Free</string>
     <string name="parking_filter_lez">LEZ</string>
     <string name="parking_filter_lez_free">Outside LEZ</string>
+    <string name="parking_filter_ev">EV charging</string>
+    <string name="parking_ev_chargers">%1$d EV</string>
 
     <string name="charger_filter_free">Free</string>
     <string name="charger_filter_fast_charge">Fast charge</string>

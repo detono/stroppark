@@ -21,7 +21,10 @@ data class ParkingLocation(
   val lez: Boolean = false,
   val free: Boolean = false,
   val lastUpdated: Instant = Clock.System.now(),
-  val distanceKm: Double? = null
+  val distanceKm: Double? = null,
+  /** In-service EV chargers inside this garage. */
+  val evChargers: Int = 0,
+  val evMaxPowerKw: Int? = null,
 ) {
   fun toMarker(): MapMarker {
     return MapMarker(

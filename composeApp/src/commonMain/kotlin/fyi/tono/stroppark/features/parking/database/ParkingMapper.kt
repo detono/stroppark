@@ -21,7 +21,9 @@ fun ParkingEntity.toDomain(): ParkingLocation {
     lez = lez == true,
     free = free == true,
     lastUpdated = Instant.fromEpochMilliseconds(lastUpdated),
-    distanceKm = null
+    distanceKm = null,
+    evChargers = evChargers,
+    evMaxPowerKw = evMaxPowerKw,
   )
 }
 
@@ -39,6 +41,8 @@ fun ParkingLocation.toEntity(): ParkingEntity {
     free = free,
     open = open,
     lez = lez,
+    evChargers = evChargers,
+    evMaxPowerKw = evMaxPowerKw,
     lastUpdated = lastUpdated.toEpochMilliseconds()
   )
 }

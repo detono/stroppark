@@ -16,5 +16,6 @@ data class ParkingUiState(
       add(ParkingFilter.AVOID_LEZ)
       add(ParkingFilter.LEZ)
     }
+    if (parkingSpots.any { it.evChargers > 0 }) add(ParkingFilter.EV_CHARGING)
   }
 }

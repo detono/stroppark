@@ -1,5 +1,6 @@
 package fyi.tono.stroppark.core.ui.navigation
 
+import fyi.tono.stroppark.core.FeatureFlags
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -44,8 +45,10 @@ fun AppNavigation(
             composable(NavItem.Parking.route) {
               ParkingListScreen()
             }
-            composable(NavItem.Chargers.route) {
-              ChargerListScreen()
+            if (FeatureFlags.CHARGERS) {
+              composable(NavItem.Chargers.route) {
+                ChargerListScreen()
+              }
             }
             composable(NavItem.Map.route) {
               MapScreen()

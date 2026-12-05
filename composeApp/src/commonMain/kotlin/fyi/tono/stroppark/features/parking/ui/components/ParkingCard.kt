@@ -17,6 +17,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.EnergySavingsLeaf
+import androidx.compose.material.icons.rounded.EvStation
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material3.Card
@@ -41,6 +42,9 @@ import fyi.tono.stroppark.core.ui.components.molecules.StatusChip
 import fyi.tono.stroppark.core.ui.theme.GhentYellow
 import fyi.tono.stroppark.features.parking.domain.ParkingFilter
 import fyi.tono.stroppark.features.parking.domain.ParkingLocation
+import org.jetbrains.compose.resources.stringResource
+import stroppark.composeapp.generated.resources.Res
+import stroppark.composeapp.generated.resources.parking_ev_chargers
 
 @Composable
 fun ParkingCard(
@@ -157,6 +161,17 @@ fun ParkingCard(
             icon = Icons.Rounded.EnergySavingsLeaf,
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+          )
+        }
+
+        // EV chargers inside the garage
+        if (parking.evChargers > 0) {
+          InfoChip(
+            modifier = Modifier.testTag("${parking.id}.${ParkingFilter.EV_CHARGING.name}"),
+            label = stringResource(Res.string.parking_ev_chargers, parking.evChargers),
+            icon = Icons.Rounded.EvStation,
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
           )
         }
 
